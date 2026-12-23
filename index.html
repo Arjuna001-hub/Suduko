@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d25">
+<meta name="description" content="Play Sudoku online. Choose easy, medium or hard puzzles and improve your logic skills.">
+<title>Sudoku — Neon Edition</title>
+<style>
+:root{color-scheme:dark;--bg:#090d25;--panel:#111738;--line:#41488e;--purple:#853cff;--blue:#4548f4}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#f1f1ff;background:radial-gradient(ellipse at 50% 100%,#25206a 0%,#10143b 48%,#080b20 100%);padding:28px 16px}
+.app{max-width:1050px;margin:auto}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px}
+.brand{font-size:clamp(30px,6vw,48px);font-weight:850;letter-spacing:-1.5px;background:linear-gradient(100deg,#fff,#b69aff,#718cff);background-clip:text;color:transparent}
+.sub{font-size:12px;color:#aaaee0;letter-spacing:.5px}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(240px,.85fr);gap:16px;align-items:start}
+.panel{background:#111738dd;border:1px solid #343c86;border-radius:16px;padding:14px;box-shadow:0 8px 28px #05072155}
+.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:1px;background:#515aab;border:2px solid #7774df;border-radius:9px;overflow:hidden;aspect-ratio:1;width:100%;max-width:650px;margin:auto}
+.cell{border:0;background:#101630;color:#f4f3ff;padding:0;min-width:0;min-height:0;font-size:clamp(15px,3.5vw,25px);font-weight:650;display:flex;justify-content:center;align-items:center;cursor:pointer;transition:background .13s,color .13s}
+.cell:nth-child(3n){border-right:2px solid #7774df}.cell:nth-child(9n){border-right:0}
+.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #7774df}
+.cell.fixed{color:#fff;font-weight:850;background:#182144}
+.cell.related{background:#202752}.cell.same{background:#34306c;color:#c5b5ff}
+.cell.selected{background:linear-gradient(140deg,#792eff,#4147ee)!important;color:white;box-shadow:inset 0 0 0 2px #b9a4ff}
+.cell:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #bda0ff;outline-offset:2px}
+.section-title{font-size:12px;font-weight:750;color:#c9caff;letter-spacing:.7px;text-transform:uppercase;margin-bottom:9px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#171f49;border:1px solid #343d85;border-radius:12px;padding:11px}
+.stat small{color:#aaaee0;font-size:11px}.stat strong{display:block;font-size:21px;margin-top:3px}
+.timer{font-size:30px;font-weight:800;letter-spacing:1px}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+button{font:inherit}
+.control,.diff,.number{border:1px solid #41488e;color:#f4f3ff;background:#171e43;border-radius:10px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+.control:hover,.diff:hover,.number:hover{background:#34306e;border-color:#9879ff;transform:translateY(-1px)}
+.diff{font-size:12px;padding:9px 2px}.diff.active{background:linear-gradient(120deg,#7735ed,#424be9);border-color:#a68aff}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.control{padding:11px 7px;font-size:13px;font-weight:700}
+.primary{background:linear-gradient(110deg,#8335ed,#4548f4);border-color:#987aff}
+.keypad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.number{padding:12px 0;font-size:clamp(14px,3vw,19px);font-weight:750}
+.number:disabled{opacity:.25;cursor:default}
+.progress{height:6px;border-radius:10px;background:#292f61;overflow:hidden;margin-top:8px}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#913cff,#4489ff);transition:width .25s}
+.msg{font-size:12px;color:#c5c4f0;text-align:center;min-height:18px;margin-top:12px}
+.footer{font-size:11px;color:#9b9fc9;text-align:center;margin-top:18px}
+.quote{text-align:center;font-size:13px;font-style:italic;padding:15px;color:#d4d0ff}
+select{background:#171e43;color:white;border:1px solid #41488e;border-radius:8px;padding:6px;font-size:12px}
+@media(max-width:680px){body{padding:16px 10px}.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:9px}.side .wide{grid-column:1/-1}.cell{font-size:clamp(14px,4vw,23px)}.keypad{gap:3px}.number{padding:10px 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="head">
+ <div><div class="brand">✧ Sudoku</div><div class="sub">THINK · FILL · SOLVE</div></div>
+ <div style="text-align:right"><div style="font-size:22px">🧠 ✨</div><div class="sub">Logic challenge</div></div>
+</header>
+<div class="layout">
+ <section class="flexcol">
+  <div class="panel">
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>Puzzle board</b><span class="sub" id="level-label">Easy · 9 × 9</span></div>
+   <div class="board" id="board" aria-label="Sudoku puzzle"></div>
+   <div class="msg" id="message" aria-live="polite">Select an empty cell to begin.</div>
+  </div>
+  <div class="panel" style="margin-top:12px">
+   <div class="section-title">Choose a number</div>
+   <div class="keypad" id="keys"></div>
+   <div class="footer">Select a cell, then enter a number from 1–9.</div>
+  </div>
+ </section>
+ <aside class="side">
+  <section class="panel wide" style="margin-bottom:10px">
+   <div style="display:flex;justify-content:space-between;align-items:center">
+    <div><div class="section-title" style="margin-bottom:3px">⏱ Time played</div><div class="timer" id="timer">00:00</div></div>
+    <button class="control primary" id="pause" style="font-size:20px;padding:12px 16px" aria-label="Pause game">Ⅱ</button>
+   </div>
+  </section>
+  <section class="stats wide" style="margin-bottom:10px">
+   <div class="stat"><small>✕ Errors</small><strong id="errors">0 / 3</strong></div>
+   <div class="stat"><small>▥ Filled cells</small><strong id="filled">0 / 81</strong><div class="progress"><span id="progress"></span></div></div>
+  </section>
+  <section class="panel" style="margin-bottom:10px">
+   <div class="section-title">Difficulty</div>
+   <div class="choices">
+    <button class="diff active" data-level="easy">Easy</button><button class="diff" data-level="medium">Medium</button><button class="diff" data-level="hard">Hard</button>
+   </div>
+  </section>
+  <section class="panel" style="margin-bottom:10px">
+   <div class="section-title">Game controls</div>
+   <div class="actions">
+    <button class="control primary" id="hint">💡 Hint</button><button class="control" id="erase">⌫ Erase</button>
+    <button class="control" id="check">✓ Check</button><button class="control" id="new">↻ New Game</button>
+   </div>
+   <label style="display:flex;align-items:center;gap:8px;margin-top:13px;font-size:12px;color:#c3c4e8"><input id="notes" type="checkbox"> Pencil notes</label>
+  </section>
+  <section class="panel quote wide">“Small steps solve big puzzles.”<div style="font-size:11px;color:#a98aff;margin-top:8px">— Arjuna Sharma</div></section>
+ </aside>
+</div>
+<div class="footer">PLAY · IMPROVE · ENJOY &nbsp; ♥<br><br>Keyboard: 1–9 enter · Backspace erase · Arrow keys move</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const puzzles={
+easy:["530070000","600195000","098000060","800060003","400803001","700020006","060000280","000419005","000080079"],
+medium:["000260701","680070090","190004500","820100040","004602900","050003028","009300074","040050036","703018000"],
+hard:["000000907","000420180","000705026","100904000","050000040","000507009","920108000","034059000","507000000"]
+};
+let grid=[],fixed=[],answer=[],notes=[],selected=-1,errors=0,seconds=0,paused=false,over=false,level='easy',timer;
+function allowed(a,r,c,n){
+ for(let i=0;i<9;i++)if(i!==c&&a[r][i]===n)return false;
+ for(let i=0;i<9;i++)if(i!==r&&a[i][c]===n)return false;
+ let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+ for(let y=br;y<br+3;y++)for(let x=bc;x<bc+3;x++)if((y!==r||x!==c)&&a[y][x]===n)return false;
+ return true;
+}
+function solve(a){
+ for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!a[r][c]){
+  for(let n=1;n<=9;n++)if(allowed(a,r,c,n)){a[r][c]=n;if(solve(a))return true;a[r][c]=0}
+  return false;
+ }return true;
+}
+function start(){
+ fixed=puzzles[level].map(s=>[...s].map(Number));grid=fixed.map(r=>r.slice());answer=grid.map(r=>r.slice());solve(answer);
+ notes=Array.from({length:81},()=>new Set());selected=-1;errors=0;seconds=0;paused=false;over=false;
+ $('message').textContent='Select an empty cell to begin.';$('level-label').textContent=level[0].toUpperCase()+level.slice(1)+' · 9 × 9';
+ $('pause').textContent='Ⅱ';$('errors').textContent='0 / 3';$('timer').textContent='00:00';
+ clearInterval(timer);timer=setInterval(()=>{if(!paused&&!over){seconds++;$('timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}},1000);
+ render();
+}
+function render(){
+ let count=0;const board=$('board');board.innerHTML='';
+ grid.forEach((row,r)=>row.forEach((v,c)=>{
+  let i=r*9+c,b=document.createElement('button');b.className='cell';b.type='button';
+  if(fixed[r][c])b.classList.add('fixed');
+  if(selected>=0){let sr=Math.floor(selected/9),sc=selected%9;
+   if(i!==selected&&(sr===r||sc===c||(Math.floor(sr/3)===Math.floor(r/3)&&Math.floor(sc/3)===Math.floor(c/3))))b.classList.add('related');
+   if(v&&grid[sr][sc]===v&&i!==selected)b.classList.add('same');
+  }
+  if(i===selected)b.classList.add('selected');
+  if(v){b.textContent=v;count++}else if(notes[i].size){b.textContent=[...notes[i]].sort().join(' ');b.style.fontSize='10px';b.style.color='#b4a9ef'}
+  b.setAttribute('aria-label',`Row ${r+1}, column ${c+1}, ${v||'empty'}`);
+  b.addEventListener('click',()=>{if(!over&&!paused){selected=i;render()}});
+  board.appendChild(b);
+ }));
+ $('filled').textContent=count+' / 81';$('progress').style.width=(count/81*100)+'%';
+ $('keys').innerHTML='';
+ for(let n=1;n<=9;n++){let b=document.createElement('button');b.className='number';b.textContent=n;b.disabled=over||paused;b.addEventListener('click',()=>put(n));$('keys').appendChild(b)}
+}
+function win(){if(grid.every((row,r)=>row.every((v,c)=>v===answer[r][c]))){over=true;clearInterval(timer);$('message').textContent='🎉 Congratulations! You solved the puzzle in '+$('timer').textContent+'!';render()}}
+function put(n){
+ if(selected<0||over||paused)return;let r=Math.floor(selected/9),c=selected%9;if(fixed[r][c])return;
+ if($('notes').checked){if(grid[r][c])return;notes[selected].has(n)?notes[selected].delete(n):notes[selected].add(n);render();return}
+ if(grid[r][c]===n)return;
+ if(!allowed(grid,r,c,n)||answer[r][c]!==n){errors++;$('errors').textContent=errors+' / 3';$('message').textContent='Incorrect number. Check your row, column and box.';if(errors>=3){over=true;clearInterval(timer);$('message').textContent='Game over! Start a new game to try again.';render()}return}
+ grid[r][c]=n;notes[selected].clear();render();win();
+}
+function erase(){if(selected<0||over||paused)return;let r=Math.floor(selected/9),c=selected%9;if(fixed[r][c])return;grid[r][c]=0;notes[selected].clear();render()}
+$('hint').onclick=()=>{if(selected<0||over||paused){$('message').textContent='Select an empty cell first.';return}let r=Math.floor(selected/9),c=selected%9;if(fixed[r][c])return;grid[r][c]=answer[r][c];notes[selected].clear();$('message').textContent='Hint used. Keep going!';render();win()};
+$('erase').onclick=erase;
+$('check').onclick=()=>{if(over||paused)return;let wrong=grid.some((row,r)=>row.some((v,c)=>v&&v!==answer[r][c]));$('message').textContent=wrong?'Some answers are incorrect. Review your entries.':'All your current entries are correct!'};
+$('new').onclick=start;
+$('pause').onclick=()=>{if(over)return;paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';$('message').textContent=paused?'Game paused. Press play to continue.':'Game resumed.';render()};
+document.querySelectorAll('.diff').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.diff').forEach(x=>x.classList.remove('active'));b.classList.add('active');level=b.dataset.level;start()}));
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT')return;
+ if(e.key>='1'&&e.key<='9'){put(Number(e.key));return}
+ if(e.key==='Backspace'||e.key==='Delete'){erase();return}
+ if(selected>=0&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();let r=Math.floor(selected/9),c=selected%9;
+  if(e.key==='ArrowUp')r=(r+8)%9;if(e.key==='ArrowDown')r=(r+1)%9;
+  if(e.key==='ArrowLeft')c=(c+8)%9;if(e.key==='ArrowRight')c=(c+1)%9;
+  selected=r*9+c;render();
+ }
+});
+start();
+})();
+</script>
+</body>
+</html>
